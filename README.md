@@ -30,7 +30,7 @@ After this the files are in `data/raw/ml-100k/`, so the code can find them.
 
 ## How to run
 
-We use only numpy, pandas, matplotlib and scipy. The easiest way to see everything is to open `notebooks/iteration2.ipynb` and run all cells. The scripts below are a quick check from the terminal (run them from the project folder).
+We use only numpy, pandas and matplotlib. Install them once with `pip install -r requirements.txt` (we tested these versions on Python 3.14). To open the notebook you also need Jupyter (`pip install jupyter`). The easiest way to see everything is to open `notebooks/iteration2.ipynb` and run all cells. The scripts below are a quick check from the terminal (run them from the project folder).
 
 | Command | What it does |
 |---|---|
