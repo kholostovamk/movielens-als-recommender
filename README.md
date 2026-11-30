@@ -28,6 +28,20 @@ unzip ml-100k.zip
 
 After this the files are in `data/raw/ml-100k/`, so the code can find them.
 
+### About the dataset and its license
+
+| | |
+|---|---|
+| Name | MovieLens 100K |
+| Made by | GroupLens Research, University of Minnesota |
+| Link | https://grouplens.org/datasets/movielens/100k/ |
+| Size | 100,000 ratings (1 to 5 stars) from 943 users on 1,682 movies, every user rated at least 20 movies |
+| Collected | September 1997 to April 1998 on the MovieLens website |
+| License | free for research use. We may not say GroupLens supports our work, we must cite the paper below, we may not share the data ourselves, and we may not use it to make money. The full text is in `data/raw/ml-100k/README` after the download |
+| Citation | F. Maxwell Harper and Joseph A. Konstan. 2015. The MovieLens Datasets: History and Context. ACM Transactions on Interactive Intelligent Systems (TiiS) 5, 4, Article 19. https://doi.org/10.1145/2827872 |
+
+Because the license does not let us share the data, this is one more reason the raw files are not in git.
+
 ## How to run
 
 We use only numpy, pandas and matplotlib. Install them once with `pip install -r requirements.txt` (we tested these versions on Python 3.14). To open the notebook you also need Jupyter (`pip install jupyter`). The easiest way to see everything is to open `notebooks/iteration2.ipynb` and run all cells. The scripts below are a quick check from the terminal (run them from the project folder).
