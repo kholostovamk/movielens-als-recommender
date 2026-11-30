@@ -31,6 +31,18 @@ ITERS = 50
 SEED = 0
 #numbers smaller than this are rounding error and not a real increase
 TOL = 1e-9
+#simulation settings, the same as in check_simulation.py
+SIM_NU = 100
+SIM_NI = 80
+SIM_K = 3
+SIM_LAM = 1.0
+SIM_FRAC = 0.3
+SIGMA = 0.1
+#real data setting, the best one from run_real.py
+REAL_K = 2
+REAL_LAM = 1.0
+#small penalty for part 3
+SMALL_LAM = 0.01
 
 
 #solves the system of every user (or every movie) once with our elimination
@@ -111,8 +123,8 @@ def check_one(name, R, mask, k, lam):
 def plot(J_sim, J_real):
     #two pictures side by side, one for each data set
     fig, axes = plt.subplots(1, 2, figsize=(9, 3.5))
-    for ax, J_half, title in [(axes[0], J_sim, "simulation 100 by 80, k = 3, lambda = 1"),
-                              (axes[1], J_real, "MovieLens u1.base, k = 2, lambda = 1")]:
+    for ax, J_half, title in [(axes[0], J_sim, f"simulation {SIM_NU} by {SIM_NI}, k = {SIM_K}, lambda = {SIM_LAM:g}"),
+                              (axes[1], J_real, f"MovieLens u1.base, k = {REAL_K}, lambda = {REAL_LAM:g}")]:
         #half step t sits at t / 2 on the axis, so whole numbers are full steps
         steps = np.arange(len(J_half)) / 2
         ax.semilogy(steps, J_half, "-", color="gray", linewidth=1)
@@ -135,11 +147,11 @@ def penalty_and_size():
     print("part 3  where the error on the simulation comes from")
     users = [100, 200, 400]
     movies = [80, 160, 320]
-    for lam in [1.0, 0.01]:
+    for lam in [SIM_LAM, SMALL_LAM]:
         errors = []
         for n in range(len(users)):
-            R, R_true, mask = simulate_ratings(nu=users[n], ni=movies[n], k=3, frac=0.3, seed=0)
-            U, V, J_hist = my_als(R, mask, k=3, lam=lam, iters=ITERS, seed=SEED)
+            R, R_true, mask = simulate_ratings(nu=users[n], ni=movies[n], k=SIM_K, frac=SIM_FRAC, seed=SEED, sigma=SIGMA)
+            U, V, J_hist = my_als(R, mask, k=SIM_K, lam=lam, iters=ITERS, seed=SEED)
             errors.append(my_rmse(U @ V.T, R_true, ~mask))
         #slope on the log log plot from 100 users to 400 users
         slope = (np.log(errors[2]) - np.log(errors[0])) / (np.log(400) - np.log(100))
@@ -147,20 +159,20 @@ def penalty_and_size():
               + f"   slope {slope:.2f}")
     noise_only = []
     for n in range(len(users)):
-        R, R_true, mask = simulate_ratings(nu=users[n], ni=movies[n], k=3, frac=0.3, seed=0)
-        noise_only.append(0.1 * np.sqrt(3 * (users[n] + movies[n]) / mask.sum()))
+        R, R_true, mask = simulate_ratings(nu=users[n], ni=movies[n], k=SIM_K, frac=SIM_FRAC, seed=SEED, sigma=SIGMA)
+        noise_only.append(SIGMA * np.sqrt(SIM_K * (users[n] + movies[n]) / mask.sum()))
     print("  noise only estimate          " + "  ".join(f"{e:.4f}" for e in noise_only) + "   slope -0.50")
 
 
 #this part runs only when we start the file from the terminal
 if __name__ == "__main__":
     #the iteration 2 simulation
-    R, R_true, mask = simulate_ratings(nu=100, ni=80, k=3, frac=0.3, seed=0)
-    J_sim = check_one("simulation", R, mask, k=3, lam=1.0)
+    R, R_true, mask = simulate_ratings(nu=SIM_NU, ni=SIM_NI, k=SIM_K, frac=SIM_FRAC, seed=SEED, sigma=SIGMA)
+    J_sim = check_one("simulation", R, mask, k=SIM_K, lam=SIM_LAM)
     print()
     #the real data, train part only, best setting from run_real.py
     R_train, mask_train = build_rating_matrix(load_ratings("u1.base"))
-    J_real = check_one("MovieLens u1.base", R_train, mask_train, k=2, lam=1.0)
+    J_real = check_one("MovieLens u1.base", R_train, mask_train, k=REAL_K, lam=REAL_LAM)
     plot(J_sim, J_real)
     print()
     penalty_and_size()

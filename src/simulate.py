@@ -6,7 +6,7 @@
 import numpy as np
 
 
-def simulate_ratings(nu=100, ni=80, k=3, frac=0.3, seed=0):
+def simulate_ratings(nu=100, ni=80, k=3, frac=0.3, seed=0, sigma=0.1):
     #fixed seed so every team member gets the same numbers
     rng = np.random.default_rng(seed)
 
@@ -18,7 +18,8 @@ def simulate_ratings(nu=100, ni=80, k=3, frac=0.3, seed=0):
     R_true = A @ B
 
     #add small noise so the data is not perfect like real ratings
-    noise = 0.1 * rng.normal(size=(nu, ni))
+    #sigma is the size of the noise, the report calls it sigma too
+    noise = sigma * rng.normal(size=(nu, ni))
     R = R_true + noise
 
     #keep each cell with chance frac and this set of cells is omega

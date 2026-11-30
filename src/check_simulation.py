@@ -24,20 +24,38 @@ from simulate import als, simulate_ratings, svd_baseline
 #__file__ is this script, parent is src/ and parent of that is the project folder
 FIGURES = Path(__file__).resolve().parent.parent / "figures"
 
+#settings in one place, the same as in the iteration 2 simulation
+#size of the main simulation, 100 users and 80 movies
+NU = 100
+NI = 80
+#number of hidden factors and the penalty
+K = 3
+LAM = 1.0
+#share of cells we keep
+FRAC = 0.3
+#size of the noise we add
+SIGMA = 0.1
+ITERS = 50
+SEED = 0
+#numbers smaller than this are rounding error and not a real increase
+TOL = 1e-9
+#pass line for the rmse on hidden cells from the iteration 3 instructions
+PASS_LINE = 0.3
+
 
 def part_1_truth_and_library():
     print("part 1  simulation 100 by 80 with 30 percent known")
     #R is what we see, R_true is the answer, mask says which cells we see
-    R, R_true, mask = simulate_ratings(nu=100, ni=80, k=3, frac=0.3, seed=0)
-    U, V, J_hist = my_als(R, mask, k=3, lam=1.0, iters=50, seed=0)
+    R, R_true, mask = simulate_ratings(nu=NU, ni=NI, k=K, frac=FRAC, seed=SEED, sigma=SIGMA)
+    U, V, J_hist = my_als(R, mask, k=K, lam=LAM, iters=ITERS, seed=SEED)
 
     #question 5  the objective never goes up
     #np.diff gives the change of J from one step to the next
     #.max() is the biggest change, it should be 0 or below
     print("largest change of J", f"{np.diff(J_hist).max():.2e}")
-    #1e-9 means 0.000000001, we allow this tiny amount for rounding
+    #TOL is 1e-9 = 0.000000001, we allow this tiny amount for rounding
     #np.all is true only if every change passes
-    print("J never increases", bool(np.all(np.diff(J_hist) <= 1e-9)))
+    print("J never increases", bool(np.all(np.diff(J_hist) <= TOL)))
 
     #compare with the truth on the cells that were hidden
     #~mask flips true and false so it picks the hidden cells
@@ -45,12 +63,12 @@ def part_1_truth_and_library():
     print("ALS rmse on hidden cells", round(my_rmse(U @ V.T, R_true, ~mask), 4))
 
     #question 3  truncated svd after filling with the mean
-    R_svd = svd_baseline(R, mask, k=3)
+    R_svd = svd_baseline(R, mask, k=K)
     print("filled SVD rmse on hidden cells", round(my_rmse(R_svd, R_true, ~mask), 4))
 
     #compare with a library  the iteration 2 als uses numpy.linalg.solve
     #same data and same seed, so the only difference is how each system is solved
-    U_lib, V_lib, J_lib = als(R, mask, k=3, lam=1.0, iters=50, seed=0)
+    U_lib, V_lib, J_lib = als(R, mask, k=K, lam=LAM, iters=ITERS, seed=SEED)
     report("U V^T mine vs numpy als", U @ V.T, U_lib @ V_lib.T)
     report("J history mine vs numpy als", J_hist, J_lib)
 
@@ -58,8 +76,7 @@ def part_1_truth_and_library():
     #user 0 is the first user, python counts from 0
     V_u = V[mask[0]]
     r_u = R[0, mask[0]]
-    #lambda is 1.0 and k is 3 here
-    left = V_u.T @ V_u + 1.0 * np.eye(3)
+    left = V_u.T @ V_u + LAM * np.eye(K)
     right = V_u.T @ r_u
     report("one user update vs numpy.solve", my_gauss_solve(left, right), np.linalg.solve(left, right))
 
@@ -79,8 +96,8 @@ def part_2_bigger_matrices():
     errors = []
     #n goes 0, 1, 2, 3 and picks the n-th size from both lists
     for n in range(len(users)):
-        R, R_true, mask = simulate_ratings(nu=users[n], ni=movies[n], k=3, frac=0.3, seed=0)
-        U, V, J_hist = my_als(R, mask, k=3, lam=1.0, iters=50, seed=0)
+        R, R_true, mask = simulate_ratings(nu=users[n], ni=movies[n], k=K, frac=FRAC, seed=SEED, sigma=SIGMA)
+        U, V, J_hist = my_als(R, mask, k=K, lam=LAM, iters=ITERS, seed=SEED)
         error = my_rmse(U @ V.T, R_true, ~mask)
         errors.append(error)
         #mask.sum() counts the true cells, which is the number of known cells
@@ -98,7 +115,7 @@ def part_2_bigger_matrices():
     #loglog draws both axes on a log scale, "o-" means dots joined by a line
     plt.loglog(users, errors, "o-", label="ALS")
     #axhline draws a flat dashed line at the noise level
-    plt.axhline(0.1, color="gray", linestyle="--", label="noise 0.1")
+    plt.axhline(SIGMA, color="gray", linestyle="--", label=f"noise {SIGMA}")
     plt.xlabel("number of users")
     plt.ylabel("RMSE on hidden cells")
     #legend shows which line is which
@@ -118,14 +135,14 @@ def part_3_stress_test():
     fractions = [0.30, 0.20, 0.15, 0.10, 0.07, 0.05]
     errors = []
     for frac in fractions:
-        R, R_true, mask = simulate_ratings(nu=100, ni=80, k=3, frac=frac, seed=0)
-        U, V, J_hist = my_als(R, mask, k=3, lam=1.0, iters=50, seed=0)
+        R, R_true, mask = simulate_ratings(nu=NU, ni=NI, k=K, frac=frac, seed=SEED, sigma=SIGMA)
+        U, V, J_hist = my_als(R, mask, k=K, lam=LAM, iters=ITERS, seed=SEED)
         error = my_rmse(U @ V.T, R_true, ~mask)
         errors.append(error)
         #mask.sum(axis=1) counts known ratings in each row, so one count per user
         #known ratings of the user with the fewest ratings
         fewest = int(mask.sum(axis=1).min())
-        never_up = bool(np.all(np.diff(J_hist) <= 1e-9))
+        never_up = bool(np.all(np.diff(J_hist) <= TOL))
         #two f strings next to each other are joined into one line
         print(f"known {frac:.2f}   per user mean {mask.sum(axis=1).mean():5.1f} min {fewest:2d}"
               f"   rmse on hidden cells {error:.4f}   J never increases {never_up}")
@@ -133,7 +150,7 @@ def part_3_stress_test():
     plt.figure(figsize=(5, 3.5))
     plt.plot(fractions, errors, "o-", label="ALS")
     #pass line from the iteration 3 instructions
-    plt.axhline(0.3, color="gray", linestyle="--", label="pass line 0.3")
+    plt.axhline(PASS_LINE, color="gray", linestyle="--", label=f"pass line {PASS_LINE}")
     plt.xlabel("share of known cells")
     plt.ylabel("RMSE on hidden cells")
     plt.legend()
