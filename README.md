@@ -55,6 +55,7 @@ We use only numpy, pandas and matplotlib. Install them once with `pip install -r
 | `python src/check_simulation.py` | Iteration 3: our ALS against the truth and against numpy, bigger matrices, stress test |
 | `python src/run_real.py` | Iteration 3: train on `u1.base`, test on `u1.test`, baselines, every k and lambda, numpy check (about 2 minutes) |
 | `python src/check_als_steps.py` | Iteration 3: every small system of one ALS step against `numpy.linalg.solve`, J after every half step on the simulation and on MovieLens, and where the simulation error comes from (about 10 seconds) |
+| `python src/time_als.py` | time and memory of one full ALS run on `u1.base`, ours against numpy, for k = 2 and k = 20 (about 30 seconds) |
 
 All scripts use seed 0, so every run gives the same numbers. The last digits of the tiny differences (numbers like `1e-15`) can change from one computer to another, because they are rounding error.
 
@@ -67,6 +68,33 @@ All scripts use seed 0, so every run gives the same numbers. The last digits of 
 | `check_simulation.py` | RMSE 0.147 on the hidden cells (filled SVD 1.394), slope -1.08 over sizes, stress test passes down to 20% known | `simulation_error_vs_size.png`, `stress_test_known_share.png` |
 | `run_real.py` | best test RMSE 0.940 at k = 2, lambda = 1 (movie mean 1.033), same as numpy to 10 digits | `real_test_rmse.png`, `real_objective.png` |
 | `check_als_steps.py` | all 2,805 systems match numpy to about 1e-15, J never increases in 200 half steps, slope -0.63 with lambda = 0.01 | `objective_half_steps.png` |
+
+## Time and memory cost
+
+**Flops.** One round of ALS costs about 4|Ω|k(k+1) flops to build the small systems plus (n_u + n_i)(2/3 k³ + 2k²) to solve them (Iteration 2 report, algorithm section). The first part grows with the number of known ratings, not with the size of the full table. So ALS stays cheap on a table that is 93.7% empty.
+
+**Measured** with `python src/time_als.py` on `u1.base` (943 × 1682, 80,000 known cells, 50 steps) on an Apple M4 Pro. The seconds change from one computer to another.
+
+| | k = 2 | k = 20 |
+|---|---|---|
+| flops for 50 steps | 9.8e7 | 7.5e9 |
+| our ALS (`my_als`) | 1.4 s | 21.3 s |
+| ALS with `numpy.linalg.solve` | 1.2 s | 2.1 s |
+
+The filled SVD baseline takes 0.1 s, because it is one call to numpy.
+
+**Why our ALS is slower at k = 20.** `my_gauss_solve` does the elimination with Python loops, about k³ steps for one system, and there are 2,625 systems in each step. numpy does the same steps in compiled code. We keep our loops on purpose, because the project asks us to build the method ourselves, and `check_als_steps.py` shows both give the same answer to about 1e-15. At k = 2, the best setting, the two are almost the same speed.
+
+**Memory.**
+
+| What | Size |
+|---|---|
+| R as a full table (943 × 1682 numbers) | 12.1 MB |
+| mask (true or false for each cell) | 1.5 MB |
+| only the 80,000 known cells (rating, user, movie) | 1.2 MB |
+| U and V for k = 20 | 0.4 MB |
+
+We keep R as a full table because it is small here and the code stays simple. For a much bigger data set we would store only the known cells (a sparse matrix), which is about 10 times less memory here.
 
 ## Who did what
 
