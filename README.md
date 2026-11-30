@@ -11,7 +11,7 @@ We have a table of movie ratings where one row is one user and one column is one
 | Folder | What is inside |
 |---|---|
 | `src/` | all Python code |
-| `notebooks/` | `iteration2.ipynb` runs the code step by step and shows every table and plot |
+| `notebooks/` | `final.ipynb` runs the final results and is our demo (about 15 seconds). `iteration2.ipynb` explores the data and the simulation step by step |
 | `data/` | the dataset (not in git, see below) |
 | `figures/` | plots made by the code |
 | `docs/` | report PDFs (`report_iteration2.pdf`, `report_iteration3.pdf`), each member's LaTeX part, and the Excel plan |
@@ -44,7 +44,7 @@ Because the license does not let us share the data, this is one more reason the 
 
 ## How to run
 
-We use only numpy, pandas and matplotlib. Install them once with `pip install -r requirements.txt` (we tested these versions on Python 3.14). To open the notebook you also need Jupyter (`pip install jupyter`). The easiest way to see everything is to open `notebooks/iteration2.ipynb` and run all cells. The scripts below are a quick check from the terminal (run them from the project folder).
+We use only numpy, pandas and matplotlib. Install them once with `pip install -r requirements.txt` (we tested these versions on Python 3.14). To open the notebooks you also need Jupyter (`pip install jupyter`). The fastest way to see the final results is to open `notebooks/final.ipynb` and run all cells (about 15 seconds). It does one ALS step on the 3 by 3 example, loads the split, gives the baselines, runs our ALS at the best setting and checks it against numpy, and then has two demo cells: change k and lambda, and see the top 5 movies we recommend to one user. `notebooks/iteration2.ipynb` shows the data and the simulation step by step. The scripts below are a quick check from the terminal (run them from the project folder).
 
 | Command | What it does |
 |---|---|
